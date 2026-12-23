@@ -401,6 +401,24 @@
       clip-path: inset(50%);
     }
 
+    .status.visible {
+      bottom: 16px;
+      left: 16px;
+      z-index: 9;
+      width: auto;
+      height: auto;
+      max-width: min(320px, calc(100% - 32px));
+      overflow: visible;
+      padding: 8px 11px;
+      color: var(--ink);
+      background: rgba(255,250,240,.95);
+      box-shadow: 0 2px 10px rgba(59,48,39,.12);
+      font-size: 13px;
+      white-space: normal;
+      clip: auto;
+      clip-path: none;
+    }
+
     @media (max-width: 700px) {
       .page { padding: 7px; grid-template-rows: 28px minmax(0,1fr); gap: 5px; }
       .top-note { display: none; }
@@ -493,6 +511,8 @@
     let step = 0;
     let popped = 0;
     let stream;
+    let cameraRequest;
+    let cameraNoticeTimer;
     let recorder;
     let recording = false;
     let lastFile;
@@ -500,8 +520,43 @@
 
     function updateStep(next) { step = next; }
 
+    function showCameraNotice(message) {
+      status.textContent = message;
+      status.classList.add("visible");
+      clearTimeout(cameraNoticeTimer);
+      cameraNoticeTimer = setTimeout(() => status.classList.remove("visible"), 4000);
+    }
+
+    async function requestCamera() {
+      if (stream) return;
+      if (cameraRequest) return cameraRequest;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraNotice("Camera requires a secure connection.");
+        return;
+      }
+      cameraRequest = (async () => {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+          stage.querySelector("video").srcObject = stream;
+          stage.querySelector(".booth-placeholder").hidden = true;
+          cameraButton.classList.add("is-on");
+          cameraButton.setAttribute("aria-label", "Camera on");
+          showCameraNotice("Camera ready.");
+        } catch (error) {
+          const message = error.name === "NotAllowedError"
+            ? "Allow camera access in browser settings."
+            : error.name === "NotFoundError" ? "No webcam was found." : "Camera is unavailable.";
+          showCameraNotice(message);
+        } finally {
+          cameraRequest = undefined;
+        }
+      })();
+      return cameraRequest;
+    }
+
     function showBubbles() {
       if (step !== 0) return;
+      void requestCamera();
       updateStep(1);
       gift.classList.add("torn");
       hint.textContent = "poke, pinch or swipe to pop";
@@ -588,18 +643,7 @@
       else if (step === 2) revealBooth();
     });
 
-    cameraButton.addEventListener("click", async () => {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
-        stage.querySelector("video").srcObject = stream;
-        stage.querySelector(".booth-placeholder").hidden = true;
-        cameraButton.classList.add("is-on");
-        cameraButton.setAttribute("aria-label", "Camera on");
-        status.textContent = "Camera ready.";
-      } catch (error) {
-        status.textContent = error.name === "NotAllowedError" ? "Camera permission was denied." : "Camera is unavailable.";
-      }
-    });
+    cameraButton.addEventListener("click", () => { void requestCamera(); });
 
     stickerButton.addEventListener("click", () => {
       stickerPicker.hidden = !stickerPicker.hidden;
