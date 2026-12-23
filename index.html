@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3eee3">
+  <title>the gift booth</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3eee3;
+      --red: #b73542;
+      --red-dark: #872b38;
+      --green: #47674d;
+      --ink: #3f3831;
+      --pink: #f2cfda;
+      --cream: #fffaf0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; height: 100%; }
+
+    body {
+      overflow: hidden;
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    button { font: inherit; }
+
+    button:focus-visible, [tabindex="0"]:focus-visible {
+      outline: 3px solid #e5b637;
+      outline-offset: 3px;
+    }
+
+    [hidden] { display: none !important; }
+
+    .page {
+      display: grid;
+      width: 100%;
+      height: 100svh;
+      min-height: 470px;
+      grid-template-rows: 31px minmax(0, 1fr);
+      gap: 8px;
+      padding: 10px 14px 13px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 3px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--green);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -.04em;
+    }
+
+    .brand-mark {
+      color: var(--red);
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .top-note {
+      position: absolute;
+      left: 50%;
+      color: #756c61;
+      font-size: 12px;
+      transform: translateX(-50%);
+    }
+
+    .camera-button {
+      width: 31px;
+      height: 31px;
+      border: 1px solid #d6cdbd;
+      border-radius: 50%;
+      color: var(--green);
+      background: var(--cream);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .camera-button.is-on { color: white; background: var(--green); }
+
+    .stage {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 7px solid var(--cream);
+      background-color: #eee7d8;
+      background-image:
+        radial-gradient(circle at 16px 16px, #b74b4c 0 2.5px, transparent 3.5px),
+        radial-gradient(circle at 50px 50px, #587355 0 3px, transparent 4px),
+        repeating-linear-gradient(45deg, transparent 0 31px, rgba(157,79,71,.09) 31px 32px);
+      background-size: 72px 72px, 72px 72px, 72px 72px;
+      box-shadow: 0 0 0 1px #d1c7b6, 0 8px 25px rgba(65,54,37,.12);
+      isolation: isolate;
+    }
+
+    .booth, .booth-frame {
+      position: absolute;
+      inset: 0;
+    }
+
+    .booth-frame {
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 43%, rgba(245,212,207,.92), transparent 48%),
+        linear-gradient(145deg, #dfc8b6, #a67871);
+    }
+
+    .booth-frame video, .booth-frame canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .booth-frame video { transform: scaleX(-1); }
+    .booth-frame canvas { display: none; }
+
+    .booth-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      color: rgba(255,250,240,.9);
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(81,52,47,.2);
+    }
+
+    .booth-placeholder .face { font-size: clamp(76px, 13vw, 170px); line-height: 1; }
+    .booth-placeholder strong { margin-top: 8px; font-size: 13px; font-weight: 400; }
+
+    .wrap-paper {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background-color: #f6f0e4;
+      background-image:
+        radial-gradient(circle at 16px 16px, #bc5551 0 3px, transparent 4px),
+        radial-gradient(circle at 52px 51px, #547052 0 4px, transparent 5px),
+        radial-gradient(circle at 68px 16px, rgba(213,170,92,.88) 0 2px, transparent 3px),
+        repeating-linear-gradient(45deg, transparent 0 34px, rgba(143,71,65,.08) 34px 35px);
+      background-size: 82px 82px;
+      cursor: crosshair;
+      transition: clip-path .4s ease, opacity .3s;
+    }
+
+    .wrap-paper:before {
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(129,89,63,.17);
+      content: "";
+      pointer-events: none;
+    }
+
+    .wrap-paper.torn {
+      opacity: 0;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .wrap-card {
+      display: grid;
+      width: 210px;
+      height: 138px;
+      place-items: center;
+      border: 1px solid rgba(109,82,66,.28);
+      color: #74624e;
+      background: rgba(255,250,240,.87);
+      box-shadow: 4px 6px 0 rgba(93,73,51,.08);
+      font-size: 28px;
+      font-style: italic;
+      transform: rotate(-4deg);
+    }
+
+    .wrap-card small {
+      margin-top: -34px;
+      color: var(--red);
+      font-size: 12px;
+      font-style: normal;
+      letter-spacing: .08em;
+    }
+
+    .bubble-sheet {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      align-content: center;
+      justify-items: center;
+      gap: clamp(8px, 2vw, 24px);
+      padding: clamp(25px, 7vw, 92px);
+      background: rgba(235,232,223,.16);
+      touch-action: none;
+    }
+
+    .bubble {
+      width: clamp(38px, 7.2vw, 88px);
+      aspect-ratio: 1;
+      padding: 0;
+      border: 2px solid rgba(152,145,139,.61);
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 29%, rgba(255,255,255,.94) 0 5%, rgba(239,238,233,.83) 12% 39%, rgba(191,190,183,.73) 72%, rgba(238,237,230,.9) 100%);
+      box-shadow: inset -4px -5px 8px rgba(97,91,84,.12), 2px 3px 5px rgba(80,71,61,.12);
+      cursor: pointer;
+      transition: transform .13s, opacity .16s;
+    }
+
+    .bubble:hover { transform: scale(1.08); }
+    .bubble.popped { opacity: 0; transform: scale(.1); pointer-events: none; }
+
+    .tissue {
+      position: absolute;
+      z-index: 4;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 12px 12px, rgba(255,255,255,.8) 0 2px, transparent 3px),
+        repeating-linear-gradient(120deg, rgba(248,244,235,.96) 0 36px, rgba(234,229,217,.96) 36px 72px);
+      background-size: 28px 28px, auto;
+      clip-path: polygon(0 0, 14% 2%, 28% 0, 40% 3%, 54% 0, 69% 2%, 83% 0, 100% 3%, 98% 18%, 100% 32%, 97% 46%, 100% 60%, 98% 76%, 100% 100%, 84% 97%, 70% 100%, 53% 97%, 39% 100%, 25% 97%, 0 100%, 3% 83%, 0 68%, 3% 52%, 0 36%, 2% 20%);
+      cursor: grab;
+      transition: opacity .35s, transform .4s;
+    }
+
+    .tissue:active { cursor: grabbing; }
+    .tissue.gone { opacity: 0; pointer-events: none; transform: scale(1.06) rotate(2deg); }
+
+    .tissue-note {
+      padding: 13px 22px;
+      color: #756c61;
+      background: rgba(255,250,240,.75);
+      font-size: 15px;
+      font-style: italic;
+      transform: rotate(-2deg);
+    }
+
+    .stage-hint {
+      position: absolute;
+      z-index: 6;
+      top: 18px;
+      left: 50%;
+      max-width: calc(100% - 40px);
+      margin: 0;
+      padding: 7px 14px;
+      color: #65594f;
+      background: rgba(255,250,240,.9);
+      font-size: 13px;
+      text-align: center;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .controls {
+      position: absolute;
+      z-index: 8;
+      bottom: 16px;
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      max-width: calc(100% - 24px);
+      padding: 6px;
+      border: 1px solid rgba(113,91,73,.19);
+      background: rgba(255,250,240,.88);
+      box-shadow: 0 3px 13px rgba(59,48,39,.12);
+      transform: translateX(-50%);
+      backdrop-filter: blur(7px);
+    }
+
+    .control {
+      min-width: 69px;
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      color: #63564b;
+      background: transparent;
+      font-size: 13px;
+      cursor: pointer;
+      transition: color .15s, background .15s, transform .15s;
+    }
+
+    .control:hover { color: var(--red-dark); background: #f3e5d7; }
+    .control:active { transform: translateY(1px); }
+    .control.primary { color: white; background: var(--red); }
+    .control.primary:hover { background: var(--red-dark); }
+    .control.record { min-width: 76px; }
+    .control.record.is-recording { background: #6f3037; }
+
+    .sticker-picker {
+      position: absolute;
+      z-index: 7;
+      bottom: 72px;
+      left: 24px;
+      display: grid;
+      width: 196px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      padding: 12px;
+      border: 1px solid #d7b7bd;
+      background: #f5dce2;
+      box-shadow: 0 5px 18px rgba(54,41,44,.2);
+    }
+
+    .sticker-title {
+      grid-column: 1 / -1;
+      padding: 2px 0 7px;
+      color: #a54b5c;
+      font-size: 12px;
+      font-style: italic;
+      text-align: center;
+    }
+
+    .sticker-picker button {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border: 1px solid rgba(173,129,135,.25);
+      background: rgba(255,250,248,.73);
+      font-size: 28px;
+      cursor: pointer;
+      transition: transform .12s;
+    }
+
+    .sticker-picker button:hover { transform: scale(1.1) rotate(-4deg); }
+
+    .sticker-layer {
+      position: absolute;
+      z-index: 5;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .placed-sticker {
+      position: absolute;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-size: clamp(34px, 5vw, 64px);
+      line-height: 1;
+      cursor: grab;
+      pointer-events: auto;
+      touch-action: none;
+      filter: drop-shadow(1px 2px 1px rgba(255,255,255,.95));
+    }
+
+    .placed-sticker:active { cursor: grabbing; }
+
+    .photo-strip {
+      position: absolute;
+      z-index: 7;
+      top: 20px;
+      right: 18px;
+      display: flex;
+      width: 98px;
+      max-height: calc(100% - 120px);
+      flex-direction: column;
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    .photo-thumb {
+      flex: 0 0 auto;
+      width: 98px;
+      padding: 5px 5px 12px;
+      border: 1px solid #d3cabd;
+      background: var(--cream);
+      box-shadow: 0 2px 5px rgba(46,39,32,.18);
+      transform: rotate(-1deg);
+    }
+
+    .photo-thumb:nth-child(even) { transform: rotate(1.5deg); }
+    .photo-thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+
+    .status {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    @media (max-width: 700px) {
+      .page { padding: 7px; grid-template-rows: 28px minmax(0,1fr); gap: 5px; }
+      .top-note { display: none; }
+      .stage { border-width: 4px; }
+      .bubble-sheet { grid-template-columns: repeat(4, 1fr); padding: 20px; }
+      .bubble { width: clamp(38px, 12vw, 62px); }
+      .control { min-width: 49px; padding: 0 7px; font-size: 12px; }
+      .control.record { min-width: 58px; }
+      .sticker-picker { left: 8px; width: 166px; }
+      .sticker-picker button { width: 41px; height: 41px; }
+      .photo-strip { top: 11px; right: 8px; width: 67px; }
+      .photo-thumb { width: 67px; padding: 4px 4px 8px; }
+    }
+
+    @media (max-height: 600px) {
+      .page { padding-top: 5px; padding-bottom: 7px; grid-template-rows: 26px minmax(0,1fr); gap: 4px; }
+      .controls { bottom: 9px; padding: 4px; }
+      .control { min-height: 31px; }
+      .sticker-picker { bottom: 55px; }
+      .stage-hint { top: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><span>the gift booth</span></div>
+      <span class="top-note">pov: you're someone's christmas present</span>
+      <button class="camera-button" id="camera-button" type="button" aria-label="Turn on camera" title="Camera">◉</button>
+    </header>
+
+    <section class="stage" id="stage" aria-label="Christmas photobooth">
+      <div class="booth">
+        <div class="booth-frame">
+          <video autoplay playsinline muted></video>
+          <canvas></canvas>
+          <div class="booth-placeholder"><span class="face">☺</span><strong>your camera</strong></div>
+          <div class="sticker-layer"></div>
+        </div>
+      </div>
+      <div class="wrap-paper" id="gift" role="button" tabindex="0" aria-label="Point to tear the wrapping paper">
+        <span class="wrap-card">for you<small>open me</small></span>
+      </div>
+      <p class="stage-hint" id="stage-hint">point to tear the paper</p>
+      <div class="sticker-picker" id="sticker-picker" aria-label="Puffy stickers" hidden>
+        <span class="sticker-title">puffy stickers</span>
+        <button type="button" aria-label="Gingerbread" data-sticker="🧸">🧸</button>
+        <button type="button" aria-label="Snowman" data-sticker="⛄">⛄</button>
+        <button type="button" aria-label="Candy cane" data-sticker="🍭">🍭</button>
+        <button type="button" aria-label="Gift" data-sticker="🎁">🎁</button>
+        <button type="button" aria-label="Christmas tree" data-sticker="🎄">🎄</button>
+        <button type="button" aria-label="Hot cocoa" data-sticker="☕">☕</button>
+        <button type="button" aria-label="Bell" data-sticker="🔔">🔔</button>
+        <button type="button" aria-label="Stocking" data-sticker="🧦">🧦</button>
+        <button type="button" aria-label="Bauble" data-sticker="🔴">🔴</button>
+        <button type="button" aria-label="Heart" data-sticker="❤️">❤️</button>
+        <button type="button" aria-label="Star" data-sticker="⭐">⭐</button>
+        <button type="button" aria-label="Bow" data-sticker="🎀">🎀</button>
+      </div>
+      <div class="photo-strip" id="photo-strip" aria-label="Photo strip" hidden></div>
+      <div class="controls">
+        <button class="control primary" id="action-button" type="button">tear</button>
+        <button class="control" id="capture-button" type="button" hidden>photo</button>
+        <button class="control record" id="record-button" type="button" hidden>record</button>
+        <button class="control" id="sticker-button" type="button" hidden>stickers</button>
+        <button class="control" id="share-button" type="button" hidden>send</button>
+      </div>
+      <span class="status" id="status" role="status" aria-live="polite">Ready.</span>
+      <span class="status" id="stage-title">A present for you</span>
+    </section>
+  </main>
+
+  <script>
+    const stage = document.querySelector("#stage");
+    const gift = document.querySelector("#gift");
+    const hint = document.querySelector("#stage-hint");
+    const status = document.querySelector("#status");
+    const action = document.querySelector("#action-button");
+    const cameraButton = document.querySelector("#camera-button");
+    const captureButton = document.querySelector("#capture-button");
+    const recordButton = document.querySelector("#record-button");
+    const stickerButton = document.querySelector("#sticker-button");
+    const stickerPicker = document.querySelector("#sticker-picker");
+    const shareButton = document.querySelector("#share-button");
+    const photoStrip = document.querySelector("#photo-strip");
+    let step = 0;
+    let popped = 0;
+    let stream;
+    let recorder;
+    let recording = false;
+    let lastFile;
+    const stickers = [];
+
+    function updateStep(next) { step = next; }
+
+    function showBubbles() {
+      if (step !== 0) return;
+      updateStep(1);
+      gift.classList.add("torn");
+      hint.textContent = "poke, pinch or swipe to pop";
+      action.textContent = "pop";
+      status.textContent = "Pop the bubble wrap.";
+      setTimeout(() => {
+        gift.remove();
+        const sheet = document.createElement("div");
+        sheet.className = "bubble-sheet";
+        sheet.setAttribute("aria-label", "Bubble wrap");
+        for (let index = 0; index < 12; index++) {
+          const bubble = document.createElement("button");
+          bubble.className = "bubble";
+          bubble.type = "button";
+          bubble.setAttribute("aria-label", "Pop bubble");
+          bubble.addEventListener("click", () => {
+            if (bubble.classList.contains("popped")) return;
+            bubble.classList.add("popped");
+            popped++;
+            if (popped === 12) showTissue();
+          });
+          sheet.append(bubble);
+        }
+        stage.prepend(sheet);
+      }, 320);
+    }
+
+    function showTissue() {
+      stage.querySelector(".bubble-sheet")?.remove();
+      hint.textContent = "pinch with both hands and pull it open";
+      action.textContent = "open";
+      status.textContent = "Pull the paper apart.";
+      const tissue = document.createElement("div");
+      tissue.className = "tissue";
+      tissue.setAttribute("role", "button");
+      tissue.setAttribute("tabindex", "0");
+      tissue.setAttribute("aria-label", "Pinch with both hands and pull apart");
+      tissue.innerHTML = '<span class="tissue-note">one last little surprise</span>';
+      tissue.style.touchAction = "none";
+      const fingers = new Map();
+      let startingWidth;
+      tissue.addEventListener("pointerdown", event => {
+        tissue.setPointerCapture(event.pointerId);
+        fingers.set(event.pointerId, event.clientX);
+        if (fingers.size === 2) startingWidth = Math.abs([...fingers.values()][0] - [...fingers.values()][1]);
+      });
+      tissue.addEventListener("pointermove", event => {
+        if (!fingers.has(event.pointerId)) return;
+        fingers.set(event.pointerId, event.clientX);
+        if (fingers.size === 2 && Math.abs([...fingers.values()][0] - [...fingers.values()][1]) - startingWidth > 45) revealBooth();
+      });
+      tissue.addEventListener("pointerup", event => {
+        fingers.delete(event.pointerId);
+        if (fingers.size < 2) startingWidth = undefined;
+      });
+      tissue.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") revealBooth();
+      });
+      stage.prepend(tissue);
+      updateStep(2);
+    }
+
+    function revealBooth() {
+      if (step === 3) return;
+      stage.querySelector(".tissue")?.classList.add("gone");
+      hint.textContent = "ta-da!";
+      status.textContent = "Stick on a puffy sticker.";
+      action.hidden = true;
+      captureButton.hidden = false;
+      recordButton.hidden = false;
+      stickerButton.hidden = false;
+      shareButton.hidden = false;
+      updateStep(3);
+    }
+
+    gift.addEventListener("click", showBubbles);
+    gift.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") showBubbles();
+    });
+
+    action.addEventListener("click", () => {
+      if (step === 0) showBubbles();
+      else if (step === 1) stage.querySelectorAll(".bubble:not(.popped)").forEach(bubble => bubble.click());
+      else if (step === 2) revealBooth();
+    });
+
+    cameraButton.addEventListener("click", async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        stage.querySelector("video").srcObject = stream;
+        stage.querySelector(".booth-placeholder").hidden = true;
+        cameraButton.classList.add("is-on");
+        cameraButton.setAttribute("aria-label", "Camera on");
+        status.textContent = "Camera ready.";
+      } catch (error) {
+        status.textContent = error.name === "NotAllowedError" ? "Camera permission was denied." : "Camera is unavailable.";
+      }
+    });
+
+    stickerButton.addEventListener("click", () => {
+      stickerPicker.hidden = !stickerPicker.hidden;
+    });
+
+    stickerPicker.addEventListener("click", event => {
+      const button = event.target.closest("[data-sticker]");
+      const layer = stage.querySelector(".sticker-layer");
+      if (!button || !layer) return;
+      const positions = [[.27, .3], [.73, .34], [.3, .7], [.72, .72], [.5, .5]];
+      const [x, y] = positions[stickers.length % positions.length];
+      const sticker = { emoji: button.dataset.sticker, x, y };
+      stickers.push(sticker);
+      const node = document.createElement("button");
+      node.type = "button";
+      node.className = "placed-sticker";
+      node.textContent = sticker.emoji;
+      node.setAttribute("aria-label", `Move sticker ${sticker.emoji}`);
+      layer.append(node);
+      const place = () => {
+        node.style.left = `${sticker.x * 100}%`;
+        node.style.top = `${sticker.y * 100}%`;
+        node.style.transform = "translate(-50%, -50%)";
+      };
+      place();
+      node.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        node.setPointerCapture(event.pointerId);
+      });
+      node.addEventListener("pointermove", event => {
+        if (!node.hasPointerCapture(event.pointerId)) return;
+        const rect = layer.getBoundingClientRect();
+        sticker.x = Math.max(.05, Math.min(.95, (event.clientX - rect.left) / rect.width));
+        sticker.y = Math.max(.05, Math.min(.95, (event.clientY - rect.top) / rect.height));
+        place();
+      });
+    });
+
+    function drawFrame() {
+      const frame = stage.querySelector(".booth-frame");
+      const canvas = frame.querySelector("canvas");
+      const video = frame.querySelector("video");
+      const width = 1200;
+      const height = Math.round(width * frame.clientHeight / frame.clientWidth);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const context = canvas.getContext("2d");
+      if (stream && video.videoWidth) {
+        context.save();
+        context.translate(canvas.width, 0);
+        context.scale(-1, 1);
+        const scale = Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight);
+        const drawWidth = video.videoWidth * scale;
+        const drawHeight = video.videoHeight * scale;
+        context.drawImage(video, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight);
+        context.restore();
+      } else {
+        const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+        gradient.addColorStop(0, "#dba89d");
+        gradient.addColorStop(1, "#815c5a");
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = "#fffaf0";
+        context.font = `${Math.round(canvas.height * .28)}px Georgia`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText("☺", canvas.width / 2, canvas.height / 2);
+      }
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.font = `${Math.round(canvas.height * .09)}px Arial`;
+      stickers.forEach(sticker => context.fillText(sticker.emoji, sticker.x * canvas.width, sticker.y * canvas.height));
+      return canvas;
+    }
+
+    function addPhoto(url) {
+      const item = document.createElement("div");
+      item.className = "photo-thumb";
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = "Christmas photobooth photo";
+      item.append(image);
+      photoStrip.prepend(item);
+      photoStrip.hidden = false;
+      while (photoStrip.children.length > 3) {
+        const old = photoStrip.lastElementChild;
+        URL.revokeObjectURL(old.querySelector("img").src);
+        old.remove();
+      }
+    }
+
+    captureButton.addEventListener("click", () => {
+      drawFrame().toBlob(blob => {
+        if (!blob) {
+          status.textContent = "Could not make the photo.";
+          return;
+        }
+        lastFile = new File([blob], "christmas-present.png", { type: "image/png" });
+        addPhoto(URL.createObjectURL(blob));
+        status.textContent = "Photo ready.";
+      }, "image/png");
+    });
+
+    recordButton.addEventListener("click", () => {
+      if (recording) {
+        recorder.stop();
+        recording = false;
+        recordButton.textContent = "record";
+        recordButton.classList.remove("is-recording");
+        return;
+      }
+      const canvas = drawFrame();
+      if (!canvas.captureStream || !window.MediaRecorder) {
+        status.textContent = "Video recording is not supported here.";
+        return;
+      }
+      const streamForRecording = canvas.captureStream(24);
+      recorder = new MediaRecorder(streamForRecording);
+      const chunks = [];
+      recorder.addEventListener("dataavailable", event => { if (event.data.size) chunks.push(event.data); });
+      recorder.addEventListener("stop", () => {
+        const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+        lastFile = new File([blob], "christmas-present.webm", { type: blob.type });
+        addPhoto(drawFrame().toDataURL("image/jpeg"));
+        streamForRecording.getTracks().forEach(track => track.stop());
+        status.textContent = "Clip ready.";
+      }, { once: true });
+      recorder.start();
+      recording = true;
+      recordButton.textContent = "stop";
+      recordButton.classList.add("is-recording");
+      status.textContent = "Recording.";
+      const refresh = () => {
+        if (!recording) return;
+        drawFrame();
+        requestAnimationFrame(refresh);
+      };
+      requestAnimationFrame(refresh);
+    });
+
+    shareButton.addEventListener("click", async () => {
+      if (!lastFile && recording) {
+        status.textContent = "Stop recording first.";
+        return;
+      }
+      if (!lastFile) {
+        captureButton.click();
+        return;
+      }
+      if (navigator.canShare && navigator.canShare({ files: [lastFile] })) {
+        try {
+          await navigator.share({ files: [lastFile], title: "A Christmas present" });
+          status.textContent = "Sent.";
+        } catch (error) {
+          if (error.name !== "AbortError") status.textContent = "Sharing failed.";
+        }
+      } else {
+        const url = URL.createObjectURL(lastFile);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = lastFile.name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status.textContent = "Saved.";
+      }
+    });
+
+    const fingers = new Map();
+    let swipeStart;
+    let pinchStart;
+    let pinched = false;
+    stage.addEventListener("pointerdown", event => {
+      if (step !== 1 || !event.target.closest(".bubble-sheet")) return;
+      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (fingers.size === 1) swipeStart = event.clientX;
+      if (fingers.size === 2) {
+        const [first, second] = fingers.values();
+        pinchStart = Math.hypot(first.x - second.x, first.y - second.y);
+        pinched = false;
+      }
+    });
+    stage.addEventListener("pointermove", event => {
+      if (!fingers.has(event.pointerId) || fingers.size !== 2 || pinched) return;
+      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const [first, second] = fingers.values();
+      if (Math.abs(Math.hypot(first.x - second.x, first.y - second.y) - pinchStart) < 30) return;
+      const bubbles = [...stage.querySelectorAll(".bubble:not(.popped)")];
+      bubbles.sort((a, b) => {
+        const center = element => {
+          const rect = element.getBoundingClientRect();
+          return Math.hypot(rect.x + rect.width / 2 - (first.x + second.x) / 2, rect.y + rect.height / 2 - (first.y + second.y) / 2);
+        };
+        return center(a) - center(b);
+      });
+      bubbles[0]?.click();
+      pinched = true;
+    });
+    stage.addEventListener("pointerup", event => {
+      if (!fingers.has(event.pointerId)) return;
+      const wasPinching = fingers.size === 2;
+      fingers.delete(event.pointerId);
+      if (step === 1 && !wasPinching && swipeStart !== undefined && Math.abs(event.clientX - swipeStart) >= 35) {
+        const bubbles = [...stage.querySelectorAll(".bubble:not(.popped)")];
+        bubbles.slice(0, Math.max(1, Math.floor(Math.abs(event.clientX - swipeStart) / 55))).forEach(bubble => bubble.click());
+      }
+      if (!fingers.size) {
+        swipeStart = undefined;
+        pinchStart = undefined;
+        pinched = false;
+      }
+    });
+  </script>
+</body>
+</html>
